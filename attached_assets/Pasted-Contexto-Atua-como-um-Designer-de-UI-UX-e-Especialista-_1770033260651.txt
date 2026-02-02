@@ -1,0 +1,45 @@
+Contexto: Atua como um Designer de UI/UX e Especialista em Front-end. Preciso de transformar as páginas de Login e Admin da minha aplicação Flask num sistema moderno, elegante e profissional, utilizando HTML5, CSS3 avançado e JavaScript.
+
+Requisitos de Design e Interação:
+
+1. Página de Login de Admin:
+
+Estética: Design minimalista com um gradiente suave de fundo.
+
+Card de Login: Centralizado, com bordas arredondadas, sombra suave (box-shadow) e efeito de vidro (glassmorphism).
+
+Animação: Efeito de transição suave ao focar nos campos de input.
+
+2. Estrutura da Página Admin (Dashboard):
+
+Sidebar Lateral Fixa: Uma barra lateral elegante que contenha o logótipo e ícones para navegação.
+
+Navegação Inteligente (Smooth Scroll): Ao clicar nos itens da Sidebar (ex: "Gráficos", "Estatísticas", "Histórico"), a página deve deslizar automaticamente (scroll suave) para a secção correspondente.
+
+Layout Responsivo: A barra lateral deve recolher (colapsar) em dispositivos móveis ou tablets.
+
+3. Secções de Conteúdo (Cards):
+
+Cada funcionalidade (Gráfico de Barras, Gráfico Circular, Tabela de Histórico) deve estar dentro de um "Card" branco com padding generoso e títulos claros.
+
+Interatividade: Os cards devem ter um leve efeito de elevação (hover) ao passar o rato.
+
+4. Melhorias nos Gráficos (Chart.js):
+
+Aplica uma paleta de cores moderna (ex: tons de azul, esmeralda e coral) em vez das cores padrão.
+
+Garante que os gráficos são responsivos e ajustam o tamanho ao contentor.
+
+5. Tabela de Histórico Premium:
+
+Design de tabela "clean" com linhas alternadas (zebra-striping).
+
+Botões de exportação (CSV/TXT) estilizados como botões de ação modernos.
+
+Entregáveis Técnicos:
+
+CSS Unificado: Um arquivo style.css robusto que utilize variáveis CSS para cores e fontes.
+
+JS de Navegação: Script para controlar o scroll suave e a ativação dos links da sidebar conforme o utilizador desce a página.
+
+HTML Estruturado: O novo código para admin.html e login.html com a estrutura de IDs necessária para a navegação por âncoras.

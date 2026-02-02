@@ -2,69 +2,175 @@
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Administrativo</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="admin-body">
-    <nav>
-        <h1>Dashboard 2026</h1>
-        <div class="nav-links">
-            <a href="{{ url_for('download_csv') }}" class="btn-csv">Baixar CSV</a>
-            <a href="{{ url_for('logout') }}">Sair</a>
-        </div>
-    </nav>
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Admin</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#estatisticas" class="active"><span>Estatísticas</span></a></li>
+                <li><a href="#graficos"><span>Gráficos</span></a></li>
+                <li><a href="#historico"><span>Histórico</span></a></li>
+                <li style="margin-top: 2rem;"><a href="{{ url_for('download_csv') }}" class="btn-csv" style="margin: 0 1rem; border-radius: 8px; justify-content: center;"><span>Exportar CSV</span></a></li>
+                <li><a href="{{ url_for('logout') }}" style="color: #e74c3c;"><span>Sair</span></a></li>
+            </ul>
+        </aside>
 
-    <div class="stats-container">
-        <div class="chart-box">
-            <canvas id="satisfactionChart"></canvas>
-        </div>
-        <div class="info-box">
-            <h3>Evolução Diária</h3>
-            <p>Hoje: <strong>{{ stats.count_today }}</strong></p>
-            <p>Ontem: <strong>{{ stats.count_yesterday }}</strong></p>
-        </div>
-    </div>
+        <!-- Main Content -->
+        <main class="main-content">
+            <section id="estatisticas">
+                <div class="card">
+                    <h2>Resumo de Hoje</h2>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <p>Hoje</p>
+                            <span>{{ stats.count_today }}</span>
+                        </div>
+                        <div class="stat-item">
+                            <p>Ontem</p>
+                            <span>{{ stats.count_yesterday }}</span>
+                        </div>
+                        <div class="stat-item">
+                            <p>Crescimento</p>
+                            <span>
+                                {% if stats.count_yesterday > 0 %}
+                                    {{ ((stats.count_today - stats.count_yesterday) / stats.count_yesterday * 100) | round(1) }}%
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-    <div class="table-container">
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Satisfação</th>
-                    <th>Data</th>
-                    <th>Hora</th>
-                    <th>Dia</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for f in feedbacks %}
-                <tr>
-                    <td>{{ f.id }}</td>
-                    <td>{{ f.grau_satisfacao }}</td>
-                    <td>{{ f.data }}</td>
-                    <td>{{ f.hora }}</td>
-                    <td>{{ f.dia_semana }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+            <section id="graficos">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem;">
+                    <div class="card">
+                        <h2>Satisfação Geral</h2>
+                        <div style="height: 300px;">
+                            <canvas id="satisfactionChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h2>Distribuição (%)</h2>
+                        <div style="height: 300px;">
+                            <canvas id="pieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="historico">
+                <div class="card">
+                    <h2>Histórico Completo</h2>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Satisfação</th>
+                                    <th>Data</th>
+                                    <th>Hora</th>
+                                    <th>Dia</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for f in feedbacks %}
+                                <tr>
+                                    <td>#{{ f.id }}</td>
+                                    <td>
+                                        {% if f.grau_satisfacao == 'Muito Satisfeito' %}
+                                            <span style="color: #2ecc71;">😃 {{ f.grau_satisfacao }}</span>
+                                        {% elif f.grau_satisfacao == 'Satisfeito' %}
+                                            <span style="color: #f1c40f;">😐 {{ f.grau_satisfacao }}</span>
+                                        {% else %}
+                                            <span style="color: #e74c3c;">☹️ {{ f.grau_satisfacao }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ f.data }}</td>
+                                    <td>{{ f.hora }}</td>
+                                    <td>{{ f.dia_semana }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
 
     <script>
-        const ctx = document.getElementById('satisfactionChart').getContext('2d');
-        const data = {{ stats.satisfaction_counts | tojson }};
-        new Chart(ctx, {
+        const statsData = {{ stats.satisfaction_counts | tojson }};
+        const labels = Object.keys(statsData);
+        const values = Object.values(statsData);
+        
+        const colors = {
+            'Muito Satisfeito': '#2ecc71',
+            'Satisfeito': '#f1c40f',
+            'Insatisfeito': '#e74c3c'
+        };
+        
+        const bgColors = labels.map(l => colors[l] || '#3498db');
+
+        // Bar Chart
+        new Chart(document.getElementById('satisfactionChart'), {
             type: 'bar',
             data: {
-                labels: Object.keys(data),
+                labels: labels,
                 datasets: [{
-                    label: 'Total por Satisfação',
-                    data: Object.values(data),
-                    backgroundColor: ['#4CAF50', '#FFC107', '#F44336']
+                    label: 'Votos',
+                    data: values,
+                    backgroundColor: bgColors,
+                    borderRadius: 8
                 }]
             },
-            options: { responsive: true, maintainAspectRatio: false }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, grid: { display: false } }, x: { grid: { display: false } } }
+            }
+        });
+
+        // Pie Chart
+        new Chart(document.getElementById('pieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: bgColors,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                cutout: '70%'
+            }
+        });
+
+        // Smooth Scroll & Active Link
+        document.querySelectorAll('.sidebar-menu a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+                document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+            });
         });
     </script>
 </body>

@@ -17,11 +17,12 @@ function sendFeedback(type) {
         const modal = document.getElementById('thanks-modal');
         modal.style.display = 'flex';
         
+        // Reduzi o tempo para 1.5 segundos para maior rapidez no sistema
         setTimeout(() => {
             modal.style.display = 'none';
             buttons.forEach(btn => btn.disabled = false);
             isDebouncing = false;
-        }, 3000);
+        }, 1500);
     })
     .catch(err => {
         console.error(err);

@@ -5,18 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quiosque de Satisfação</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="kiosk-container">
-        <button class="feedback-btn" onclick="sendFeedback('Muito Satisfeito')">😃</button>
-        <button class="feedback-btn" onclick="sendFeedback('Satisfeito')">😐</button>
-        <button class="feedback-btn" onclick="sendFeedback('Insatisfeito')">☹️</button>
+        <button class="feedback-btn muito-satisfeito" onclick="sendFeedback('Muito Satisfeito')">😃</button>
+        <button class="feedback-btn satisfeito" onclick="sendFeedback('Satisfeito')">😐</button>
+        <button class="feedback-btn insatisfeito" onclick="sendFeedback('Insatisfeito')">☹️</button>
     </div>
 
     <div id="thanks-modal" class="modal">
         <div class="modal-content">
-            <h1>Obrigado!</h1>
-            <p>Sua opinião é muito importante para nós.</p>
+            <h1 style="color: #27ae60; font-size: 3rem; margin-bottom: 10px;">Obrigado!</h1>
+            <p style="color: #7f8c8d; font-size: 1.2rem;">A sua opinião é fundamental.</p>
         </div>
     </div>
 

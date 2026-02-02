@@ -3,6 +3,7 @@ import os
 import database
 import io
 import csv
+from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "supersecretkey")
@@ -51,28 +52,42 @@ def admin_dashboard():
 @app.route("/admin_2026/logout")
 def logout():
     session.pop("admin_logged_in", None)
-    return redirect(url_for("admin"))
+    return redirect(url_for("index"))
 
 @app.route("/admin_2026/download_csv")
 def download_csv():
     if not session.get("admin_logged_in"):
         return redirect(url_for("admin"))
-    
     feedbacks = database.get_all_feedback()
-    
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["ID", "Satisfação", "Data", "Hora", "Dia da Semana"])
-    
     for f in feedbacks:
         writer.writerow([f["id"], f["grau_satisfacao"], f["data"], f["hora"], f["dia_semana"]])
-    
-    output.seek(0)
-    return Response(
-        output.getvalue(),
-        mimetype="text/csv",
-        headers={"Content-Disposition": "attachment;filename=feedback_export.csv"}
-    )
+    return Response(output.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment;filename=feedback.csv"})
+
+@app.route("/admin_2026/download_txt")
+def download_txt():
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("admin"))
+    feedbacks = database.get_all_feedback()
+    output = io.StringIO()
+    for f in feedbacks:
+        output.write(f"ID: {f['id']} | {f['grau_satisfacao']} | {f['data']} {f['hora']} ({f['dia_semana']})\n")
+    return Response(output.getvalue(), mimetype="text/plain", headers={"Content-Disposition": "attachment;filename=feedback.txt"})
+
+@app.route("/admin_2026/download_txt_filtered")
+def download_txt_filtered():
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("admin"))
+    # The database already orders by ID DESC which is newest first
+    feedbacks = database.get_all_feedback()
+    output = io.StringIO()
+    output.write(f"RELATÓRIO DE SATISFAÇÃO - GERADO EM {datetime.now().strftime('%d/%m/%Y %H:%M')}\n")
+    output.write("-" * 50 + "\n")
+    for f in feedbacks:
+        output.write(f"[{f['data']} {f['hora']}] {f['grau_satisfacao']} (ID: {f['id']})\n")
+    return Response(output.getvalue(), mimetype="text/plain", headers={"Content-Disposition": "attachment;filename=feedback_filtrado.txt"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)

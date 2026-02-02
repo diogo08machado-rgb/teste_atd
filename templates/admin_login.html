@@ -4,16 +4,40 @@
     <meta charset="UTF-8">
     <title>Login Administrativo</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="admin-login-body">
-    <div class="login-container">
-        <h1>Dashboard Login</h1>
-        <form method="POST">
-            <input type="password" name="password" placeholder="Palavra-passe" required>
-            <button type="submit">Aceder ao Sistema</button>
-        </form>
-        {% if error %}<p style="color: #ff7675; margin-top: 1rem;">{{ error }}</p>{% endif %}
+    <div id="loader-overlay">
+        <div class="loader-spinner"></div>
+        <h2 id="loader-title" style="color: #27ae60;"></h2>
+        <p id="loader-subtitle" style="color: #7f8c8d; font-size: 0.9rem;"></p>
     </div>
+
+    <div class="login-container">
+        <h1>Admin Access</h1>
+        <form id="login-form" method="POST">
+            <input type="password" name="password" placeholder="Digite a palavra-passe" required autofocus>
+            <button type="submit">Entrar no Dashboard</button>
+        </form>
+        {% if error %}<p style="color: #e74c3c; margin-top: 1rem; font-weight: 600;">{{ error }}</p>{% endif %}
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const form = this;
+            const loader = document.getElementById('loader-overlay');
+            const title = document.getElementById('loader-title');
+            const subtitle = document.getElementById('loader-subtitle');
+            
+            loader.style.display = 'flex';
+            title.innerText = "Bem-vindo Administrador";
+            subtitle.innerText = "Estamos a preparar tudo, aguarde...";
+            
+            setTimeout(() => {
+                form.submit();
+            }, 1500);
+        });
+    </script>
 </body>
 </html>

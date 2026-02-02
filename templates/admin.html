@@ -5,169 +5,139 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Administrativo</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="admin-body">
-    <div class="admin-layout">
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <h2>Admin</h2>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>Gestão 2026</h2>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#stats-sec" class="active"><span>Resumo</span></a></li>
+            <li><a href="#charts-sec"><span>Gráficos de Satisfação</span></a></li>
+            <li><a href="#table-sec"><span>Tabela de Histórico</span></a></li>
+            <li style="margin-top: 30px; padding: 0 10px;"><p style="font-size: 0.7rem; color: #aaa; text-transform: uppercase;">Exportação</p></li>
+            <li><a href="{{ url_for('download_csv') }}"><span>Download CSV</span></a></li>
+            <li><a href="{{ url_for('download_txt') }}"><span>Download TXT</span></a></li>
+            <li><a href="{{ url_for('download_txt_filtered') }}"><span>Download TXT Filtrado</span></a></li>
+            <li style="margin-top: auto; border-top: 1px solid #eee; padding-top: 10px;">
+                <a href="{{ url_for('logout') }}" style="color: #e74c3c;"><span>Sair do Painel</span></a>
+            </li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <section id="stats-sec">
+            <div class="card">
+                <h2>Estatísticas Rápidas</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <p>Total Hoje</p>
+                        <span>{{ stats.count_today }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <p>Total Ontem</p>
+                        <span>{{ stats.count_yesterday }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <p>Variação</p>
+                        <span style="color: {% if stats.count_today >= stats.count_yesterday %}#27ae60{% else %}#e74c3c{% endif %}">
+                            {% if stats.count_yesterday > 0 %}
+                                {{ "+" if stats.count_today >= stats.count_yesterday }}{{ ((stats.count_today - stats.count_yesterday) / stats.count_yesterday * 100) | round(1) }}%
+                            {% else %}-{% endif %}
+                        </span>
+                    </div>
+                </div>
             </div>
-            <ul class="sidebar-menu">
-                <li><a href="#estatisticas" class="active"><span>Estatísticas</span></a></li>
-                <li><a href="#graficos"><span>Gráficos</span></a></li>
-                <li><a href="#historico"><span>Histórico</span></a></li>
-                <li style="margin-top: 2rem;"><a href="{{ url_for('download_csv') }}" class="btn-csv" style="margin: 0 1rem; border-radius: 8px; justify-content: center;"><span>Exportar CSV</span></a></li>
-                <li><a href="{{ url_for('logout') }}" style="color: #e74c3c;"><span>Sair</span></a></li>
-            </ul>
-        </aside>
+        </section>
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <section id="estatisticas">
+        <section id="charts-sec">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
                 <div class="card">
-                    <h2>Resumo de Hoje</h2>
-                    <div class="stats-grid">
-                        <div class="stat-item">
-                            <p>Hoje</p>
-                            <span>{{ stats.count_today }}</span>
-                        </div>
-                        <div class="stat-item">
-                            <p>Ontem</p>
-                            <span>{{ stats.count_yesterday }}</span>
-                        </div>
-                        <div class="stat-item">
-                            <p>Crescimento</p>
-                            <span>
-                                {% if stats.count_yesterday > 0 %}
-                                    {{ ((stats.count_today - stats.count_yesterday) / stats.count_yesterday * 100) | round(1) }}%
-                                {% else %}
-                                    -
-                                {% endif %}
-                            </span>
-                        </div>
-                    </div>
+                    <h2>Gráfico de Barras</h2>
+                    <div style="height: 250px;"><canvas id="barChart"></canvas></div>
                 </div>
-            </section>
-
-            <section id="graficos">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem;">
-                    <div class="card">
-                        <h2>Satisfação Geral</h2>
-                        <div style="height: 300px;">
-                            <canvas id="satisfactionChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="card">
-                        <h2>Distribuição (%)</h2>
-                        <div style="height: 300px;">
-                            <canvas id="pieChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section id="historico">
                 <div class="card">
-                    <h2>Histórico Completo</h2>
-                    <div class="table-responsive">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Satisfação</th>
-                                    <th>Data</th>
-                                    <th>Hora</th>
-                                    <th>Dia</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for f in feedbacks %}
-                                <tr>
-                                    <td>#{{ f.id }}</td>
-                                    <td>
-                                        {% if f.grau_satisfacao == 'Muito Satisfeito' %}
-                                            <span style="color: #2ecc71;">😃 {{ f.grau_satisfacao }}</span>
-                                        {% elif f.grau_satisfacao == 'Satisfeito' %}
-                                            <span style="color: #f1c40f;">😐 {{ f.grau_satisfacao }}</span>
-                                        {% else %}
-                                            <span style="color: #e74c3c;">☹️ {{ f.grau_satisfacao }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>{{ f.data }}</td>
-                                    <td>{{ f.hora }}</td>
-                                    <td>{{ f.dia_semana }}</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    <h2>Gráfico Circular</h2>
+                    <div style="height: 250px;"><canvas id="doughnutChart"></canvas></div>
                 </div>
-            </section>
-        </main>
-    </div>
+            </div>
+        </section>
+
+        <section id="table-sec">
+            <div class="card">
+                <h2>Histórico Detalhado</h2>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nível de Satisfação</th>
+                                <th>Data</th>
+                                <th>Hora</th>
+                                <th>Dia da Semana</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in feedbacks %}
+                            <tr>
+                                <td>#{{ f.id }}</td>
+                                <td>
+                                    {% if f.grau_satisfacao == 'Muito Satisfeito' %}
+                                        <b style="color: #27ae60;">😃 {{ f.grau_satisfacao }}</b>
+                                    {% elif f.grau_satisfacao == 'Satisfeito' %}
+                                        <b style="color: #f1c40f;">😐 {{ f.grau_satisfacao }}</b>
+                                    {% else %}
+                                        <b style="color: #e74c3c;">☹️ {{ f.grau_satisfacao }}</b>
+                                    {% endif %}
+                                </td>
+                                <td>{{ f.data }}</td>
+                                <td>{{ f.hora }}</td>
+                                <td>{{ f.dia_semana }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <script>
-        const statsData = {{ stats.satisfaction_counts | tojson }};
-        const labels = Object.keys(statsData);
-        const values = Object.values(statsData);
-        
-        const colors = {
-            'Muito Satisfeito': '#2ecc71',
+        const rawData = {{ stats.satisfaction_counts | tojson }};
+        const labels = Object.keys(rawData);
+        const values = Object.values(rawData);
+        const palette = {
+            'Muito Satisfeito': '#27ae60',
             'Satisfeito': '#f1c40f',
             'Insatisfeito': '#e74c3c'
         };
-        
-        const bgColors = labels.map(l => colors[l] || '#3498db');
+        const colors = labels.map(l => palette[l] || '#3498db');
 
-        // Bar Chart
-        new Chart(document.getElementById('satisfactionChart'), {
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, font: { family: 'Poppins' } } } }
+        };
+
+        new Chart(document.getElementById('barChart'), {
             type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'Votos',
-                    data: values,
-                    backgroundColor: bgColors,
-                    borderRadius: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, grid: { display: false } }, x: { grid: { display: false } } }
-            }
+            data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 10 }] },
+            options: { ...commonOptions, plugins: { legend: { display: false } }, scales: { y: { grid: { display: false } }, x: { grid: { display: false } } } }
         });
 
-        // Pie Chart
-        new Chart(document.getElementById('pieChart'), {
+        new Chart(document.getElementById('doughnutChart'), {
             type: 'doughnut',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: values,
-                    backgroundColor: bgColors,
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } },
-                cutout: '70%'
-            }
+            data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] },
+            options: { ...commonOptions, cutout: '70%' }
         });
 
-        // Smooth Scroll & Active Link
+        // Smooth Scroll & Link Active
         document.querySelectorAll('.sidebar-menu a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
                 e.preventDefault();
-                document.querySelector(this.getAttribute('href')).scrollIntoView({
-                    behavior: 'smooth'
-                });
+                document.querySelector(this.getAttribute('href')).scrollIntoView({ behavior: 'smooth' });
                 document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
                 this.classList.add('active');
             });

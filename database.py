@@ -1,5 +1,4 @@
 import sqlite3
-import os
 from datetime import datetime
 
 DB_NAME = "feedback.db"
@@ -12,7 +11,8 @@ def get_db_connection():
 def init_db():
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute('''
+
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS feedback (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             grau_satisfacao TEXT NOT NULL,
@@ -20,54 +20,105 @@ def init_db():
             hora TEXT NOT NULL,
             dia_semana TEXT NOT NULL
         )
-    ''')
+    """)
+
     conn.commit()
     conn.close()
 
 def save_feedback(satisfacao):
-    now = datetime.now()
-    data = now.strftime("%Y-%m-%d")
-    hora = now.strftime("%H:%M:%S")
-    dia_semana = now.strftime("%A")
-    
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute('''
+
+    now = datetime.now()
+    data = now.strftime("%Y-%m-%d")
+    hora = now.strftime("%H:%M")
+    dia_semana = now.strftime("%A")
+
+    cursor.execute("""
         INSERT INTO feedback (grau_satisfacao, data, hora, dia_semana)
         VALUES (?, ?, ?, ?)
-    ''', (satisfacao, data, hora, dia_semana))
+    """, (satisfacao, data, hora, dia_semana))
+
     conn.commit()
     conn.close()
 
 def get_all_feedback():
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute('SELECT * FROM feedback ORDER BY id DESC')
+
+    cursor.execute("""
+        SELECT * FROM feedback
+        ORDER BY id DESC
+    """)
+
     rows = cursor.fetchall()
     conn.close()
-    return rows
+
+    return [dict(row) for row in rows]
 
 def get_stats():
     conn = get_db_connection()
     cursor = conn.cursor()
-    
-    # Total por satisfação
-    cursor.execute('SELECT grau_satisfacao, COUNT(*) as count FROM feedback GROUP BY grau_satisfacao')
-    satisfaction_counts = {row['grau_satisfacao']: row['count'] for row in cursor.fetchall()}
-    
-    # Evolução diária (Hoje vs Ontem)
+
     today = datetime.now().strftime("%Y-%m-%d")
-    cursor.execute('SELECT COUNT(*) as count FROM feedback WHERE data = ?', (today,))
-    count_today = cursor.fetchone()['count']
-    
-    import datetime as dt
-    yesterday = (datetime.now() - dt.timedelta(days=1)).strftime("%Y-%m-%d")
-    cursor.execute('SELECT COUNT(*) as count FROM feedback WHERE data = ?', (yesterday,))
-    count_yesterday = cursor.fetchone()['count']
-    
+    yesterday = (datetime.now().replace(hour=0) - timedelta(days=1)).strftime("%Y-%m-%d")
+
+    cursor.execute("SELECT COUNT(*) FROM feedback WHERE data = ?", (today,))
+    count_today = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM feedback WHERE data = ?", (yesterday,))
+    count_yesterday = cursor.fetchone()[0]
+
+    cursor.execute("""
+        SELECT grau_satisfacao, COUNT(*) as total
+        FROM feedback
+        GROUP BY grau_satisfacao
+    """)
+
+    satisfaction_counts = {row["grau_satisfacao"]: row["total"] for row in cursor.fetchall()}
+
     conn.close()
+
     return {
-        'satisfaction_counts': satisfaction_counts,
-        'count_today': count_today,
-        'count_yesterday': count_yesterday
+        "count_today": count_today,
+        "count_yesterday": count_yesterday,
+        "satisfaction_counts": satisfaction_counts
     }
+
+# 🔥 USADO NO GRÁFICO DE COMPARAÇÃO
+def get_stats_for_day(date):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT grau_satisfacao, COUNT(*) as total
+        FROM feedback
+        WHERE data = ?
+        GROUP BY grau_satisfacao
+    """, (date,))
+
+    rows = cursor.fetchall()
+    conn.close()
+
+    result = {
+        "Muito Satisfeito": 0,
+        "Satisfeito": 0,
+        "Insatisfeito": 0
+    }
+
+    for row in rows:
+        result[row["grau_satisfacao"]] = row["total"]
+
+    def get_feedback_by_date(date):
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT grau_satisfacao FROM feedback WHERE data = ?",
+            (date,)
+        )
+        rows = cur.fetchall()
+        conn.close()
+        return [{"grau_satisfacao": r["grau_satisfacao"]} for r in rows]
+
+
+    return result

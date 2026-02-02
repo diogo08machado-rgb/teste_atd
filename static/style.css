@@ -1,0 +1,45 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body, html { height: 100%; font-family: sans-serif; }
+
+.kiosk-container {
+    display: flex;
+    height: 100vh;
+}
+
+.feedback-btn {
+    flex: 1;
+    font-size: 8rem;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s;
+    background: #f0f0f0;
+}
+
+.feedback-btn:hover { background: #e0e0e0; transform: scale(1.05); }
+.feedback-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.8);
+    justify-content: center; align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white; padding: 3rem; border-radius: 10px; text-align: center;
+}
+
+/* Admin Styles */
+.admin-login-body { display: flex; justify-content: center; align-items: center; background: #2c3e50; color: white; }
+.login-container { background: #34495e; padding: 2rem; border-radius: 8px; }
+.admin-body { padding: 2rem; background: #f9f9f9; }
+nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.stats-container { display: flex; gap: 2rem; margin-bottom: 2rem; }
+.chart-box { flex: 2; height: 300px; background: white; padding: 1rem; border-radius: 8px; }
+.info-box { flex: 1; background: white; padding: 1rem; border-radius: 8px; }
+.table-container { background: white; padding: 1rem; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.8rem; border-bottom: 1px solid #ddd; text-align: left; }
+.btn-csv { background: #3498db; color: white; padding: 0.5rem 1rem; text-decoration: none; border-radius: 4px; }

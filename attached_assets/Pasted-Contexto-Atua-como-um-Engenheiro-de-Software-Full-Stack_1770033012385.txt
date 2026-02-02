@@ -1,0 +1,75 @@
+Contexto: Atua como um Engenheiro de Software Full-Stack Sénior. O objetivo é criar uma aplicação web "Quiosque de Satisfação de Clientes" diretamente na IDE do Replit. O código deve ser modular, pronto a executar e compatível com deploy futuro no Render.
+
+Stack Tecnológica:
+
+Backend: Python 3, Flask.
+
+Base de Dados: SQLite (Ficheiro local persistente).
+
+Frontend: HTML5, CSS3, JS Vanilla, Chart.js.
+
+Ambiente: Replit (deve rodar em 0.0.0.0).
+
+Requisitos do Sistema:
+
+1. Configuração & Segurança (Replit)
+
+A aplicação deve ler a password de administração a partir das variáveis de ambiente (os.environ).
+
+Configurar o Flask para rodar com app.run(host='0.0.0.0', port=8080) (ou porta compatível com Replit).
+
+Incluir tratamento de erros caso as bibliotecas não estejam instaladas.
+
+2. Base de Dados (SQLite)
+
+Criar tabela feedback automaticamente se não existir:
+
+id, grau_satisfacao ('Muito Satisfeito', 'Satisfeito', 'Insatisfeito'), data, hora, dia_semana.
+
+Garantir que a conexão com a DB é fechada corretamente após cada request.
+
+3. Interface Pública (Quiosque)
+
+Rota / (Home).
+
+3 Botões Grandes (Emojis: 😃, 😐, ☹️) ocupando a tela toda (Full Height).
+
+Lógica de Frontend:
+
+Ao clicar: Enviar dados via AJAX/Fetch API para não recarregar a página.
+
+Mostrar modal de "Obrigado!".
+
+Bloquear novos cliques por 3 segundos (Debounce).
+
+4. Dashboard Administrativo
+
+Rota: /admin_2026 (Protegida).
+
+Login: Verifica a password definida nos Secrets do Replit.
+
+Visualização (Chart.js):
+
+Total por Satisfação (Gráfico Colunas).
+
+Evolução Diária (Comparação Hoje vs Ontem).
+
+Tabela de Dados: Histórico completo com paginação e botão para baixar CSV.
+
+Entregáveis (Estrutura de Arquivos):
+
+main.py (Entry point do Replit).
+
+database.py (Módulo separado para gestão da conexão SQLite).
+
+templates/index.html (Interface Quiosque).
+
+templates/admin.html (Dashboard com Chart.js).
+
+static/style.css e static/script.js.
+
+.replit (Configuração de comando de run: run = "python main.py").
+
+requirements.txt (Para o gestor de pacotes instalar as dependências automaticamente).
+
+Nota Final: O código deve estar pronto a rodar assim que eu clicar no botão "Run" do Replit.

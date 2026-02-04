@@ -1,193 +1,219 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Administrativo</title>
-
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<style>
-body.dark { background:#111; color:#eee; }
-body.dark .card { background:#1e1e1e; }
-body.dark table { background:#1e1e1e; }
-body.dark th { background:#333; }
-
-th { cursor:pointer; }
-th.asc::after { content:" ▲"; }
-th.desc::after { content:" ▼"; }
-
-select, input, button {
-  padding:6px 10px;
-  border-radius:6px;
-  border:1px solid #ccc;
-  font-family:Poppins;
-}
-button { background:#2c3e50; color:white; cursor:pointer; }
-button:hover { opacity:0.9; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Administrativo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .export-footer {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 40px;
+            flex-wrap: wrap;
+        }
+        .btn-export {
+            padding: 12px 25px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: var(--transition);
+            color: white;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-csv-f { background-color: #27ae60; }
+        .btn-txt-f { background-color: #3498db; }
+        .btn-ordered-f { background-color: #8e44ad; }
+        .btn-export:hover { transform: translateY(-3px); filter: brightness(1.1); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    </style>
 </head>
-
 <body>
-<aside class="sidebar">
-  <div class="sidebar-header"><h2>Gestão 2026</h2></div>
-  <ul class="sidebar-menu">
-    <li><a href="#stats" class="active">Resumo</a></li>
-    <li><a href="#charts">Gráficos</a></li>
-    <li><a href="#table">Histórico</a></li>
-    <li style="margin-top:auto"><button onclick="toggleDark()">🌙 Modo escuro</button></li>
-    <li><a href="{{ url_for('logout') }}" style="color:#e74c3c">Sair</a></li>
-  </ul>
-</aside>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>Gestão 2026</h2>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#stats-sec" class="active"><span>Resumo</span></a></li>
+            <li><a href="#charts-sec"><span>Gráficos de Satisfação</span></a></li>
+            <li><a href="#table-sec"><span>Tabela de Histórico</span></a></li>
+            <li style="margin-top: auto; border-top: 1px solid #eee; padding-top: 10px;">
+                <a href="{{ url_for('logout') }}" style="color: #e74c3c;"><span>Sair do Painel</span></a>
+            </li>
+        </ul>
+    </aside>
 
-<main class="main-content">
+    <main class="main-content">
+        <section id="stats-sec">
+            <div class="card">
+                <h2>Estatísticas Rápidas</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <p>Total Hoje</p>
+                        <span>{{ stats.count_today }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <p>Total Ontem</p>
+                        <span>{{ stats.count_yesterday }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <p>Variação</p>
+                        <span style="color: {% if stats.count_today >= stats.count_yesterday %}#27ae60{% else %}#e74c3c{% endif %}">
+                            {% if stats.count_yesterday > 0 %}
+                                {{ "+" if stats.count_today >= stats.count_yesterday }}{{ ((stats.count_today - stats.count_yesterday) / stats.count_yesterday * 100) | round(1) }}%
+                            {% else %}-{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-<!-- ================= STATS ================= -->
-<section id="stats">
-<div class="card">
-<h2>Estatísticas</h2>
-<div class="stats-grid">
-<div class="stat-item"><p>Hoje</p><span>{{ stats.count_today }}</span></div>
-<div class="stat-item"><p>Ontem</p><span>{{ stats.count_yesterday }}</span></div>
-</div>
-</div>
-</section>
+        <section id="charts-sec">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+                <div class="card">
+                    <h2>Comparação Hoje vs Ontem</h2>
+                    <div style="height: 300px;"><canvas id="comparisonChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <h2>Distribuição Percentual</h2>
+                    <div style="height: 300px;"><canvas id="pieChart"></canvas></div>
+                </div>
+            </div>
+        </section>
 
-<!-- ================= GRÁFICOS ================= -->
-<section id="charts">
-<div class="card">
-<h2>Distribuição Geral</h2>
-<div style="height:250px"><canvas id="doughnut"></canvas></div>
-</div>
+        <section id="table-sec">
+            <div class="card">
+                <h2>Histórico Detalhado</h2>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nível de Satisfação</th>
+                                <th>Data</th>
+                                <th>Hora</th>
+                                <th>Dia da Semana</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in feedbacks %}
+                            <tr>
+                                <td>#{{ f.id }}</td>
+                                <td>
+                                    {% if f.grau_satisfacao == 'Muito Satisfeito' %}
+                                        <b style="color: #27ae60;">😃 {{ f.grau_satisfacao }}</b>
+                                    {% elif f.grau_satisfacao == 'Satisfeito' %}
+                                        <b style="color: #f1c40f;">😐 {{ f.grau_satisfacao }}</b>
+                                    {% else %}
+                                        <b style="color: #e74c3c;">☹️ {{ f.grau_satisfacao }}</b>
+                                    {% endif %}
+                                </td>
+                                <td>{{ f.data }}</td>
+                                <td>{{ f.hora }}</td>
+                                <td>{{ f.dia_semana }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
 
-<div class="card">
-<h2>Comparar Dois Dias</h2>
-<div style="display:flex;gap:10px;margin-bottom:10px">
-<input type="date" id="d1">
-<input type="date" id="d2">
-<button onclick="compareDays()">Comparar</button>
-</div>
-<div style="height:300px"><canvas id="compareChart"></canvas></div>
-</div>
-</section>
+        <div class="export-footer">
+            <a href="{{ url_for('download_csv') }}" class="btn-export btn-csv-f">Botão 1 (CSV)</a>
+            <a href="{{ url_for('download_txt') }}" class="btn-export btn-txt-f">Botão 2 (TXT)</a>
+            <a href="{{ url_for('download_txt_ordered') }}" class="btn-export btn-ordered-f">Botão 3 (TXT Antigo-Novo)</a>
+        </div>
+    </main>
 
-<!-- ================= TABELA ================= -->
-<section id="table">
-<div class="card">
-<h2>Histórico</h2>
+    <script>
+        const statsToday = {{ stats.satisfaction_counts | tojson }};
+        const statsYesterday = {{ stats_yesterday | tojson }};
+        
+        const labels = ["Muito Satisfeito", "Satisfeito", "Insatisfeito"];
+        const colors = ["#27ae60", "#f1c40f", "#e74c3c"];
 
-<div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-<select id="filter">
-<option value="all">Todos</option>
-<option value="Muito Satisfeito">Muito Satisfeito</option>
-<option value="Satisfeito">Satisfeito</option>
-<option value="Insatisfeito">Insatisfeito</option>
-</select>
+        const dataToday = labels.map(l => statsToday[l] || 0);
+        const dataYesterday = labels.map(l => statsYesterday[l] || 0);
 
-<select id="rowsPerPage">
-<option value="10">10</option>
-<option value="20">20</option>
-<option value="50">50</option>
-</select>
-</div>
+        // Gráfico de Barras - Comparação
+        new Chart(document.getElementById('comparisonChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Hoje',
+                        data: dataToday,
+                        backgroundColor: colors,
+                        borderRadius: 5
+                    },
+                    {
+                        label: 'Ontem',
+                        data: dataYesterday,
+                        backgroundColor: colors.map(c => c + '80'), // Mais claro
+                        borderRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, grid: { display: false } },
+                    x: { grid: { display: false } }
+                },
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
 
-<table>
-<thead>
-<tr>
-<th>ID</th><th>Satisfação</th><th>Data</th><th>Hora</th><th>Dia</th>
-</tr>
-</thead>
-<tbody id="tableBody">
-{% for f in feedbacks %}
-<tr>
-<td>#{{ f.id }}</td>
-<td>{{ f.grau_satisfacao }}</td>
-<td>{{ f.data }}</td>
-<td>{{ f.hora }}</td>
-<td>{{ f.dia_semana }}</td>
-</tr>
-{% endfor %}
-</tbody>
-</table>
+        // Gráfico Circular - Percentual
+        const total = dataToday.reduce((a, b) => a + b, 0);
+        new Chart(document.getElementById('pieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: dataToday,
+                    backgroundColor: colors,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let val = context.raw;
+                                let pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                                return `${context.label}: ${val} (${pct}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '65%'
+            }
+        });
 
-<div style="margin-top:10px">
-<button onclick="prevPage()">⬅</button>
-<span id="pageInfo"></span>
-<button onclick="nextPage()">➡</button>
-</div>
-
-</div>
-</section>
-
-</main>
-
-<script>
-/* ================= DADOS ================= */
-const rows = Array.from(document.querySelectorAll("#tableBody tr"));
-let page = 1, perPage = 10;
-
-/* ================= FILTRO ================= */
-filter.onchange = () => render();
-
-/* ================= PAGINAÇÃO ================= */
-rowsPerPage.onchange = () => { perPage = +rowsPerPage.value; page = 1; render(); };
-
-function render() {
-  const value = filter.value;
-  const filtered = rows.filter(r =>
-    value === "all" || r.children[1].innerText.includes(value)
-  );
-
-  const totalPages = Math.ceil(filtered.length / perPage);
-  page = Math.min(page, totalPages || 1);
-
-  rows.forEach(r => r.style.display = "none");
-  filtered.slice((page-1)*perPage, page*perPage).forEach(r => r.style.display="");
-
-  pageInfo.innerText = `Página ${page} / ${totalPages || 1}`;
-}
-
-function prevPage(){ if(page>1){page--;render();}}
-function nextPage(){ page++; render();}
-
-render();
-
-/* ================= DARK MODE ================= */
-function toggleDark(){
-  document.body.classList.toggle("dark");
-}
-
-/* ================= CHARTS ================= */
-const data = {{ stats.satisfaction_counts | tojson }};
-new Chart(doughnut,{
-type:"doughnut",
-data:{labels:Object.keys(data),datasets:[{data:Object.values(data)}]},
-options:{responsive:true}
-});
-
-/* ================= COMPARAR DIAS ================= */
-let compare;
-function compareDays(){
-  if(!d1.value || !d2.value) return alert("Escolhe dois dias");
-
-  fetch(`/compare-days?day1=${d1.value}&day2=${d2.value}`)
-  .then(r=>r.json())
-  .then(d=>{
-    if(compare) compare.destroy();
-    compare=new Chart(compareChart,{
-      type:"bar",
-      data:{
-        labels:Object.keys(d.day1),
-        datasets:[
-          {label:d1.value,data:Object.values(d.day1)},
-          {label:d2.value,data:Object.values(d.day2)}
-        ]
-      }
-    });
-  });
-}
-</script>
+        // Smooth Scroll
+        document.querySelectorAll('.sidebar-menu a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({ behavior: 'smooth' });
+                document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
 </body>
 </html>

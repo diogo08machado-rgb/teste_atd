@@ -52,11 +52,16 @@ def admin_dashboard():
 
     feedbacks = database.get_all_feedback()
     stats = database.get_stats()
+    
+    # Adicionando estatísticas de ontem para o gráfico de comparação
+    yesterday_date = (datetime.now() - database.timedelta(days=1)).strftime("%Y-%m-%d")
+    stats_yesterday = database.get_stats_for_day(yesterday_date)
 
     return render_template(
         "admin.html",
         feedbacks=feedbacks,
-        stats=stats
+        stats=stats,
+        stats_yesterday=stats_yesterday
     )
 
 
@@ -113,15 +118,21 @@ def download_txt():
     )
 
 
-@app.route("/admin_2026/download_txt_filtered")
-def download_txt_filtered():
+@app.route("/admin_2026/download_txt_ordered")
+def download_txt_ordered():
     if not session.get("admin_logged_in"):
         return redirect(url_for("admin"))
 
-    feedbacks = database.get_all_feedback()
+    # Ordenado do mais antigo para o mais recente (ID ASC)
+    conn = database.get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM feedback ORDER BY id ASC")
+    feedbacks = [dict(row) for row in cursor.fetchall()]
+    conn.close()
+
     output = io.StringIO()
-    output.write(f"RELATÓRIO DE SATISFAÇÃO - GERADO EM {datetime.now().strftime('%d/%m/%Y %H:%M')}\n")
-    output.write("-" * 50 + "\n")
+    output.write(f"RELATÓRIO DE SATISFAÇÃO (ORDEM CRONOLÓGICA) - GERADO EM {datetime.now().strftime('%d/%m/%Y %H:%M')}\n")
+    output.write("-" * 60 + "\n")
 
     for f in feedbacks:
         output.write(f"[{f['data']} {f['hora']}] {f['grau_satisfacao']} (ID: {f['id']})\n")
@@ -129,7 +140,7 @@ def download_txt_filtered():
     return Response(
         output.getvalue(),
         mimetype="text/plain",
-        headers={"Content-Disposition": "attachment; filename=feedback_filtrado.txt"}
+        headers={"Content-Disposition": "attachment; filename=feedback_cronologico.txt"}
     )
 
 

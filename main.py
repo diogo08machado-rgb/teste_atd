@@ -3,7 +3,7 @@ import os
 import database
 import io
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "supersecretkey")
@@ -53,16 +53,32 @@ def admin_dashboard():
     feedbacks = database.get_all_feedback()
     stats = database.get_stats()
     
-    # Adicionando estatísticas de ontem para o gráfico de comparação
-    yesterday_date = (datetime.now() - database.timedelta(days=1)).strftime("%Y-%m-%d")
+    # Datas padrão: hoje e ontem
+    today_date = datetime.now().strftime("%Y-%m-%d")
+    yesterday_date = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+    
+    stats_today = database.get_stats_for_day(today_date)
     stats_yesterday = database.get_stats_for_day(yesterday_date)
 
     return render_template(
         "admin.html",
         feedbacks=feedbacks,
         stats=stats,
-        stats_yesterday=stats_yesterday
+        stats_today_comp=stats_today,
+        stats_yesterday_comp=stats_yesterday,
+        today_date=today_date,
+        yesterday_date=yesterday_date
     )
+
+@app.route("/api/stats_by_date")
+def api_stats_by_date():
+    if not session.get("admin_logged_in"):
+        return jsonify({"error": "Unauthorized"}), 401
+    date = request.args.get("date")
+    if not date:
+        return jsonify({"error": "Date required"}), 400
+    stats = database.get_stats_for_day(date)
+    return jsonify(stats)
 
 
 @app.route("/admin_2026/logout")

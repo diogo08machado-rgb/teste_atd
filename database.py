@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 
 DB_NAME = "feedback.db"
 
@@ -61,7 +61,7 @@ def get_stats():
     cursor = conn.cursor()
 
     today = datetime.now().strftime("%Y-%m-%d")
-    yesterday = (datetime.now().replace(hour=0) - timedelta(days=1)).strftime("%Y-%m-%d")
+    yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
 
     cursor.execute("SELECT COUNT(*) FROM feedback WHERE data = ?", (today,))
     count_today = cursor.fetchone()[0]
@@ -85,7 +85,6 @@ def get_stats():
         "satisfaction_counts": satisfaction_counts
     }
 
-# 🔥 USADO NO GRÁFICO DE COMPARAÇÃO
 def get_stats_for_day(date):
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -108,17 +107,5 @@ def get_stats_for_day(date):
 
     for row in rows:
         result[row["grau_satisfacao"]] = row["total"]
-
-    def get_feedback_by_date(date):
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute(
-            "SELECT grau_satisfacao FROM feedback WHERE data = ?",
-            (date,)
-        )
-        rows = cur.fetchall()
-        conn.close()
-        return [{"grau_satisfacao": r["grau_satisfacao"]} for r in rows]
-
 
     return result

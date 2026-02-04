@@ -25,7 +25,7 @@ def submit_feedback():
 
     if satisfacao in ["Muito Satisfeito", "Satisfeito", "Insatisfeito"]:
         database.save_feedback(satisfacao)
-        return jsonify({"status": "success"})
+        return jsonify({"status": "success", "message": "Obrigado!"})
 
     return jsonify({"status": "error"}), 400
 
@@ -110,6 +110,26 @@ def download_txt():
         output.getvalue(),
         mimetype="text/plain",
         headers={"Content-Disposition": "attachment; filename=feedback.txt"}
+    )
+
+
+@app.route("/admin_2026/download_txt_filtered")
+def download_txt_filtered():
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("admin"))
+
+    feedbacks = database.get_all_feedback()
+    output = io.StringIO()
+    output.write(f"RELATÓRIO DE SATISFAÇÃO - GERADO EM {datetime.now().strftime('%d/%m/%Y %H:%M')}\n")
+    output.write("-" * 50 + "\n")
+
+    for f in feedbacks:
+        output.write(f"[{f['data']} {f['hora']}] {f['grau_satisfacao']} (ID: {f['id']})\n")
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/plain",
+        headers={"Content-Disposition": "attachment; filename=feedback_filtrado.txt"}
     )
 
 

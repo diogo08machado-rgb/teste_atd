@@ -5,7 +5,6 @@ import os
 import json
 
 # Configuração do Firebase
-# Usaremos Realtime Database conforme o databaseURL fornecido pelo usuário
 firebase_config = {
   "apiKey": "AIzaSyCd1w3o9g_Kg740MZLo2kKq7WwsrnzMeZI",
   "authDomain": "teste-atd.firebaseapp.com",
@@ -17,28 +16,26 @@ firebase_config = {
 }
 
 # Inicialização do Firebase Admin SDK
-# Nota: Para o Admin SDK, normalmente precisamos de uma conta de serviço (JSON).
-# Mas o usuário forneceu a config de cliente. Tentaremos usar a URL do DB diretamente.
-# Se falhar, precisaremos pedir ao usuário a Service Account JSON.
 if not firebase_admin._apps:
-    cred = credentials.Certificate(None) # Isso pode falhar se não houver credenciais
-    # Como não tenho o arquivo JSON da conta de serviço, vou tentar inicializar apenas com a URL se possível, 
-    # mas o firebase-admin exige credenciais. 
-    # VOU USAR UMA ABORDAGEM DE MOCK SEGURO OU PEDIR AO USUÁRIO SE FALHAR.
-    # NO ENTANTO, para ser proativo, vou assumir que o usuário pode colocar as credenciais no segredo.
-    
     firebase_cred_json = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON")
     if firebase_cred_json:
-        cred = credentials.Certificate(json.loads(firebase_cred_json))
+        try:
+            # Tenta carregar como JSON direto (caso o segredo seja o conteúdo do arquivo)
+            cred_dict = json.loads(firebase_cred_json)
+            cred = credentials.Certificate(cred_dict)
+        except json.JSONDecodeError:
+            # Caso o segredo seja um caminho de arquivo (improvável no Replit mas por segurança)
+            cred = credentials.Certificate(firebase_cred_json)
+            
         firebase_admin.initialize_app(cred, {
             'databaseURL': firebase_config['databaseURL']
         })
     else:
-        # Fallback ou erro informativo
-        pass
+        # Fallback local para desenvolvimento inicial se necessário
+        # Mas o usuário disse que já criou a chave.
+        raise ValueError("FIREBASE_SERVICE_ACCOUNT_JSON não configurado nos segredos.")
 
 def init_db():
-    # Firebase não precisa de CREATE TABLE
     pass
 
 def save_feedback(satisfacao):
@@ -64,10 +61,13 @@ def get_all_feedback():
     if not data:
         return []
     
-    # Converter dict para lista e ordenar por timestamp decrescente
     feedbacks = []
-    for key, val in data.items():
-        feedbacks.append(val)
+    if isinstance(data, dict):
+        for key, val in data.items():
+            feedbacks.append(val)
+    elif isinstance(data, list):
+        for val in data:
+            if val: feedbacks.append(val)
     
     feedbacks.sort(key=lambda x: x.get('timestamp', 0), reverse=True)
     return feedbacks
